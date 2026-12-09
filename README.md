@@ -1,8 +1,44 @@
-# Prism Chaser documentation
+# Prism Chaser
 
-> Status: Work in progress. SPEC.md is the current source of truth.
+> 現在開発中です。仕様の正本は [SPEC.md](SPEC.md) です。
 
-- `SPEC.md`: Main specification document. Recommended as the canonical version for Git/GitHub because Markdown is easy to diff, review, and edit.
-- `SPEC.docx`: Readable Word version with formatted headings and actual tables, suitable for sharing or printing.
+## 概要
 
-When the specification changes, update `SPEC.md` first and regenerate/update `SPEC.docx` so the two files remain consistent.
+Arduino のカラーセンサーとブラウザを連携させた、「お手本の色に近い物体を身の回りから探す」ゲームです。
+ブラウザに表示されたお手本の色に近い物体を室内から探し、Arduino で色を測定して、お手本との近さ（MSE）で順位を決めます。
+
+## 遊び方
+
+1. 管理者がお手本の色をランダムに決める（全員の画面に色見本とカラーコードが表示される）
+2. プレイヤーが名前を入力して、測定を開始する
+3. 黒と白の基準紙で、Arduino の校正ボタンを使って校正する
+4. 室内から近い色の物体を探し、測定ボタンで色を測る（1人1回）
+5. 管理者が結果を発表し、MSE の小さい順に順位が決まる
+6. 「次の色で勝負！」で次のラウンドへ進む
+
+## システム構成
+
+| 構成要素 | 役割 |
+|---|---|
+| Mac | サーバー。ゲーム全体を管理する（WebSocket） |
+| 管理者側ブラウザ | 色の決定、状況の確認、結果発表（Mac で操作） |
+| プレイヤー側ブラウザ | お手本の色の確認、名前入力、測定開始（スマートフォン等） |
+| Arduino UNO R4 WiFi | 色の測定。Wi-Fi でサーバーに測定結果を送る |
+
+## 使用技術・機材
+
+- Node.js、WebSocket（現時点の想定）
+- Arduino UNO R4 WiFi
+- RGB フルカラー LED とフォトトランジスタによる自作カラースキャナー
+
+## 現在の状況
+
+- 仕様書 ver.1 を作成済み
+- 実装はこれから（進捗は GitHub Projects のボードで管理）
+
+## ドキュメント
+
+- `SPEC.md`: 仕様書の正本。Git / GitHub で差分を確認しやすい Markdown 形式
+- `SPEC.docx`: 見出しと表を整えた Word 版。共有や印刷向け
+
+仕様を変更するときは、先に `SPEC.md` を更新し、`SPEC.docx` を再生成して、2つの内容をそろえます。
