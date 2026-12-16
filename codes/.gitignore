@@ -1,0 +1,9 @@
+# Node.js
+node_modules/
+
+# Arduino connection settings
+arduino/secrets.h
+arduino/secrets_example.h
+
+# macOS
+.DS_Store

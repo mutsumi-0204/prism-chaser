@@ -1,0 +1,13 @@
+{
+  "name": "prism-chaser",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Arduino color sensor and browser-based color matching game",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "ws": "^8.18.3"
+  }
+}

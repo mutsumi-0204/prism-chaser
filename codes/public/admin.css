@@ -1,0 +1,294 @@
+/* ==============================
+   Prism Chaser - Admin Page
+   ============================== */
+
+/* 基本設定 */
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  font-family:
+    -apple-system,
+    BlinkMacSystemFont,
+    "Helvetica Neue",
+    "Hiragino Kaku Gothic ProN",
+    "Yu Gothic",
+    Meiryo,
+    sans-serif;
+  color: #333;
+  background: linear-gradient(135deg, #f5f7ff, #fff5fb);
+}
+
+/* ページ全体 */
+.container {
+  width: min(92%, 850px);
+  margin: 0 auto;
+  padding: 35px 0 50px;
+}
+
+/* タイトル */
+.header {
+  margin-bottom: 30px;
+  text-align: center;
+}
+
+h1 {
+  margin: 0 0 8px;
+  color: #4b4b72;
+  font-size: 2.4rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+
+.subtitle {
+  margin: 0;
+  color: #777;
+  font-size: 0.95rem;
+}
+
+/* 各セクション */
+.card {
+  margin-bottom: 22px;
+  padding: 25px 28px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.94);
+  box-shadow: 0 8px 28px rgba(70, 70, 110, 0.09);
+}
+
+h2 {
+  margin: 0 0 18px;
+  padding-bottom: 10px;
+  border-bottom: 2px solid #eeeaff;
+  color: #4b4b72;
+  font-size: 1.35rem;
+}
+
+h3 {
+  margin: 25px 0 15px;
+  color: #5c55a5;
+  font-size: 1.15rem;
+}
+
+p {
+  line-height: 1.7;
+}
+
+/* プレイヤー用URL */
+.url-area {
+  margin-top: 12px;
+  padding: 13px 16px;
+  border-radius: 10px;
+  background: #f1f0ff;
+  overflow-wrap: anywhere;
+}
+
+.url-area a {
+  color: #6258c5;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.url-area a:hover {
+  text-decoration: underline;
+}
+
+/* 接続状態 */
+.status-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.status-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  padding: 12px 15px;
+  border-radius: 10px;
+  background: #f8f8fc;
+  font-weight: 600;
+}
+
+.status-indicator {
+  color: #888;
+  font-size: 0.9rem;
+}
+
+/* お手本色 */
+.target-area {
+  margin: 20px auto;
+  text-align: center;
+}
+
+#target-color {
+  width: 190px;
+  height: 190px;
+  margin: 0 auto 15px;
+  border: 5px solid #fff;
+  border-radius: 16px;
+  background: #eee;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.12);
+}
+
+#target-code {
+  margin: 0;
+  font-size: 1.3rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+}
+
+.description {
+  color: #777;
+  font-size: 0.9rem;
+}
+
+/* 測定状況 */
+#measuring-info {
+  margin-bottom: 18px;
+  padding: 15px 18px;
+  border-radius: 12px;
+  background: #f7f6ff;
+}
+
+#measuring-info p {
+  margin: 7px 0;
+}
+
+#measuring-player {
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: #4b4b72;
+}
+
+/* ボタン共通 */
+button {
+  display: block;
+  width: 100%;
+  padding: 14px 18px;
+  border: none;
+  border-radius: 11px;
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    background-color 0.2s,
+    transform 0.15s,
+    opacity 0.2s;
+}
+
+button:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* メインボタン */
+.primary-button {
+  color: white;
+  background: linear-gradient(135deg, #8173ee, #b16ee8);
+}
+
+.primary-button:hover:not(:disabled) {
+  background: linear-gradient(135deg, #7061df, #a05bd8);
+}
+
+/* 無効化ボタン */
+.danger-button {
+  color: white;
+  background: #dc7777;
+}
+
+.danger-button:hover:not(:disabled) {
+  background: #c95f5f;
+}
+
+/* 次のラウンド */
+.secondary-button {
+  margin-top: 25px;
+  color: white;
+  background: #7775c9;
+}
+
+.secondary-button:hover:not(:disabled) {
+  background: #6664b8;
+}
+
+/* 結果表 */
+#results-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 15px;
+  text-align: center;
+}
+
+#results-table th,
+#results-table td {
+  padding: 13px 10px;
+  border-bottom: 1px solid #e8e8ef;
+}
+
+#results-table th {
+  color: #555;
+  background: #f3f2ff;
+  font-weight: 700;
+}
+
+#results-table tbody tr:nth-child(even) {
+  background: #fafaff;
+}
+
+/* 非表示要素 */
+.hidden {
+  display: none !important;
+}
+
+/* フッター */
+footer {
+  margin-top: 25px;
+  text-align: center;
+}
+
+#connection-status {
+  color: #888;
+  font-size: 0.85rem;
+}
+
+/* スマートフォン向け */
+@media (max-width: 600px) {
+  .container {
+    width: 94%;
+    padding-top: 25px;
+  }
+
+  h1 {
+    font-size: 2rem;
+  }
+
+  .card {
+    padding: 20px 17px;
+  }
+
+  #target-color {
+    width: 160px;
+    height: 160px;
+  }
+
+  .status-item {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  #results-table th,
+  #results-table td {
+    padding: 10px 5px;
+    font-size: 0.9rem;
+  }
+}

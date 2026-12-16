@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Prism Chaser - Admin</title>
+  <link rel="stylesheet" href="admin.css">
+</head>
+
+<body>
+  <main class="container">
+
+    <!-- タイトル -->
+    <header class="header">
+      <h1>Prism Chaser</h1>
+      <p class="subtitle">管理者用画面</p>
+    </header>
+
+
+    <!-- プレイヤー用URL -->
+    <section class="card">
+      <h2>プレイヤー用ページ</h2>
+
+      <p>
+        以下のURLを参加者に共有してください。
+      </p>
+
+      <div class="url-area">
+        <a id="player-url" href="/" target="_blank" rel="noopener noreferrer">
+          プレイヤー用ページを開く
+        </a>
+      </div>
+    </section>
+
+
+    <!-- 接続状態 -->
+    <section class="card">
+      <h2>接続状態</h2>
+
+      <div class="status-list">
+        <div class="status-item">
+          <span>サーバー</span>
+          <span id="server-status" class="status-indicator">
+            接続確認中...
+          </span>
+        </div>
+
+        <div class="status-item">
+          <span>Arduino</span>
+          <span id="arduino-status" class="status-indicator">
+            接続確認中...
+          </span>
+        </div>
+      </div>
+    </section>
+
+
+    <!-- お手本色 -->
+    <section class="card">
+      <h2>お手本色</h2>
+
+      <div class="target-area">
+        <div id="target-color"></div>
+        <p id="target-code">未決定</p>
+      </div>
+
+      <button id="decide-color-button" class="primary-button">
+        色を決定する
+      </button>
+
+      <p id="round-status" class="description">
+        色がまだ決定されていません。
+      </p>
+    </section>
+
+
+    <!-- 測定状況 -->
+    <section class="card">
+      <h2>測定状況</h2>
+
+      <div id="measuring-info">
+        <p id="measuring-player">
+          現在、測定中のプレイヤーはいません。
+        </p>
+
+        <p id="measuring-step">
+          測定状況：待機中
+        </p>
+
+        <p id="measuring-connection">
+          プレイヤー接続：-
+        </p>
+      </div>
+
+      <button id="invalidate-button" class="danger-button" disabled>
+        この測定を無効にする
+      </button>
+    </section>
+
+
+    <!-- 結果発表 -->
+    <section class="card">
+      <h2>結果発表</h2>
+
+      <p class="description">
+        全員の測定が終了したら、結果発表を行ってください。
+      </p>
+
+      <button id="reveal-button" class="primary-button" disabled>
+        結果発表
+      </button>
+
+      <div id="results-area" class="hidden">
+        <h3>ランキング</h3>
+
+        <table id="results-table">
+          <thead>
+            <tr>
+              <th>順位</th>
+              <th>名前</th>
+              <th>MSE</th>
+            </tr>
+          </thead>
+
+          <tbody id="results-body">
+            <!-- JavaScriptで結果を追加 -->
+          </tbody>
+        </table>
+
+        <button id="next-round-button" class="secondary-button">
+          次の色で勝負！
+        </button>
+      </div>
+    </section>
+
+
+    <!-- 接続情報 -->
+    <footer>
+      <p id="connection-status">
+        サーバー接続待ち...
+      </p>
+    </footer>
+
+  </main>
+
+  <script src="admin.js"></script>
+</body>
+</html>

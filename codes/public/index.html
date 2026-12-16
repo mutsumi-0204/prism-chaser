@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <title>Prism Chaser</title>
+
+  <link rel="stylesheet" href="style.css">
+  <script src="script.js" defer></script>
+</head>
+
+<body>
+  <main class="container">
+
+    <!-- タイトル -->
+    <header class="header">
+      <h1>Prism Chaser</h1>
+      <p class="subtitle">お手本の色に、どこまで近づける？</p>
+    </header>
+
+    <!-- ゲーム開始前 -->
+    <section id="waiting-screen" class="screen">
+      <h2>ゲーム開始を待っています</h2>
+      <p>管理者がお手本の色を決定すると、ゲームが始まります。</p>
+    </section>
+
+    <!-- ゲーム画面 -->
+    <section id="game-screen" class="screen" hidden>
+
+      <h2>今回のお手本の色</h2>
+
+      <!-- お手本の色 -->
+      <div id="target-color" class="color-box"></div>
+
+      <!-- カラーコード -->
+      <p id="target-code" class="color-code">#------</p>
+
+      <p class="description">
+        身の回りから、お手本の色に近いものを探してみましょう！
+      </p>
+
+      <!-- プレイヤー情報 -->
+      <div id="player-area">
+
+        <label for="player-name">あなたの名前</label>
+
+        <input
+          type="text"
+          id="player-name"
+          placeholder="名前を入力してください"
+          autocomplete="off"
+        >
+
+        <button id="start-button" type="button">
+          測定開始
+        </button>
+
+      </div>
+
+      <!-- 測定中の表示 -->
+      <div id="measuring-area" hidden>
+        <h3>測定中です</h3>
+        <p id="measuring-message">
+          センサーの準備をしています。
+        </p>
+        <p>Arduinoのボタンを押して測定してください。</p>
+      </div>
+
+      <!-- 測定完了後の表示 -->
+      <div id="done-area" hidden>
+        <h3>測定完了！</h3>
+        <p>結果発表までお待ちください。</p>
+      </div>
+
+      <!-- 無効化された場合の表示 -->
+      <div id="invalid-area" hidden>
+        <h3>今回の測定は無効になりました。</h3>
+        <p>もう一度参加する場合は、下のボタンを押してください。</p>
+
+        <button id="rejoin-button" type="button">
+          もう一度参加する
+        </button>
+      </div>
+
+    </section>
+
+    <!-- 他のプレイヤーが測定中 -->
+    <section id="other-player-screen" class="screen" hidden>
+      <h2>ただいま測定中です</h2>
+      <p id="active-player-message">
+        他のプレイヤーが測定しています。
+      </p>
+      <p>順番が来るまでお待ちください。</p>
+    </section>
+
+    <!-- 結果発表後 -->
+    <section id="result-screen" class="screen" hidden>
+      <h2>今回の結果発表！</h2>
+      <p>次のラウンドが始まるまでお待ちください。</p>
+    </section>
+
+    <!-- 接続状況 -->
+    <footer class="footer">
+      <p id="connection-status">サーバーに接続しています...</p>
+    </footer>
+
+  </main>
+</body>
+</html>

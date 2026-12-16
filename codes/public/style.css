@@ -1,0 +1,245 @@
+/* ==============================
+   Prism Chaser - Player Page
+   ============================== */
+
+/* 基本設定 */
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  font-family:
+    -apple-system,
+    BlinkMacSystemFont,
+    "Helvetica Neue",
+    "Hiragino Kaku Gothic ProN",
+    "Yu Gothic",
+    Meiryo,
+    sans-serif;
+  color: #333;
+  background: linear-gradient(135deg, #f5f7ff, #fff5fb);
+}
+
+/* ページ全体 */
+.container {
+  width: min(90%, 700px);
+  margin: 0 auto;
+  padding: 40px 0;
+}
+
+/* タイトル */
+h1 {
+  margin: 0 0 10px;
+  text-align: center;
+  font-size: 2.4rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: #4b4b72;
+}
+
+.subtitle {
+  margin: 0 0 35px;
+  text-align: center;
+  color: #777;
+  font-size: 0.95rem;
+}
+
+/* 各画面の共通カード */
+.screen {
+  padding: 30px;
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.92);
+  box-shadow: 0 8px 28px rgba(70, 70, 110, 0.10);
+}
+
+/* 画面内の見出し */
+h2 {
+  margin-top: 0;
+  margin-bottom: 20px;
+  text-align: center;
+  color: #4b4b72;
+  font-size: 1.5rem;
+}
+
+p {
+  line-height: 1.7;
+}
+
+/* 待機画面 */
+#waiting-screen {
+  text-align: center;
+}
+
+/* お手本色 */
+.target-area {
+  margin: 25px auto;
+  text-align: center;
+}
+
+#target-color {
+  width: 220px;
+  height: 220px;
+  margin: 0 auto 15px;
+  border: 5px solid #fff;
+  border-radius: 18px;
+  background: #eeeeee;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.12);
+}
+
+#target-code {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+/* 説明文 */
+.description {
+  margin: 20px 0;
+  text-align: center;
+  color: #666;
+}
+
+/* 名前入力 */
+.input-area {
+  margin: 25px 0;
+}
+
+.input-area label {
+  display: block;
+  margin-bottom: 8px;
+  font-weight: 700;
+  color: #555;
+}
+
+#player-name {
+  width: 100%;
+  padding: 13px 15px;
+  border: 2px solid #ddd;
+  border-radius: 10px;
+  font-size: 1rem;
+  outline: none;
+  transition: border-color 0.2s;
+}
+
+#player-name:focus {
+  border-color: #8b7cf6;
+}
+
+/* ボタン共通 */
+button {
+  display: block;
+  width: 100%;
+  padding: 14px 20px;
+  border: none;
+  border-radius: 12px;
+  font-size: 1.05rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    background-color 0.2s,
+    transform 0.15s,
+    opacity 0.2s;
+}
+
+button:active {
+  transform: scale(0.98);
+}
+
+button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* メインボタン */
+#start-button {
+  color: white;
+  background: linear-gradient(135deg, #8173ee, #b16ee8);
+}
+
+#start-button:hover:not(:disabled) {
+  background: linear-gradient(135deg, #7061df, #a05bd8);
+}
+
+/* 再参加ボタン */
+#rejoin-button {
+  margin-top: 20px;
+  color: white;
+  background: #7775c9;
+}
+
+#rejoin-button:hover {
+  background: #6664b8;
+}
+
+/* 測定中の表示 */
+#measuring-area,
+#done-area,
+#invalid-area,
+#other-player-screen,
+#result-screen {
+  text-align: center;
+}
+
+#measuring-message {
+  margin: 25px 0;
+  padding: 18px;
+  border-radius: 12px;
+  color: #5c55a5;
+  background: #f0efff;
+  font-weight: 700;
+}
+
+/* 測定完了・待機メッセージ */
+#done-area p,
+#invalid-area p,
+#other-player-screen p {
+  margin: 15px 0;
+}
+
+/* 接続状態 */
+#connection-status {
+  position: fixed;
+  right: 15px;
+  bottom: 15px;
+  padding: 8px 13px;
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.9);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+  color: #777;
+  font-size: 0.8rem;
+}
+
+/* 非表示要素 */
+.hidden {
+  display: none !important;
+}
+
+/* スマートフォン向け */
+@media (max-width: 600px) {
+  .container {
+    width: 92%;
+    padding: 25px 0;
+  }
+
+  h1 {
+    font-size: 2rem;
+  }
+
+  .screen {
+    padding: 22px 18px;
+  }
+
+  #target-color {
+    width: 180px;
+    height: 180px;
+  }
+
+  #connection-status {
+    right: 10px;
+    bottom: 10px;
+    font-size: 0.75rem;
+  }
+}
