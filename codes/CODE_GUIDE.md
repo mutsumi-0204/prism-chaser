@@ -28,13 +28,13 @@ codes/
 └── arduino/
     ├── prism_chaser.ino
     ├── secrets.h
-    ├── secrets.h.example
+    ├── secrets_example.h
     └── model_parameters_csr.h
 ```
 
 ※ `package-lock.json` は `npm install` などで生成されるファイルである。
 
-※ `secrets.h` は `secrets.h.example` をコピーして作成する設定ファイルであり、GitHubにはアップロードしない。
+※ `secrets.h` は `secrets_example.h` を名称変更して作成する設定ファイルであり、GitHubにはアップロードしない。
 
 ※ `model_parameters_csr.h` は、ニューラルネットワークの学習済みパラメータを格納するファイルである。
 
