@@ -1,6 +1,6 @@
 # Prism Chaser
 
-> 現在開発中です。仕様の正本は [SPEC.md](SPEC.md) です。
+> 仕様の正本は [SPEC.md](SPEC.md) です。
 
 ## 概要
 
@@ -73,8 +73,6 @@ Arduino のカラーセンサーとブラウザを連携させた、「お手本
 5. ターミナルに表示された URL から、管理者画面とプレイヤー画面にアクセスする。
 
 Arduino 側は、`codes/prism_chaser/` に `secrets.h`（`secrets_example.h` をコピーして作成）と学習済みパラメータ（`model_parameters_csr.h`）を配置したうえで、`prism_chaser.ino` を Arduino IDE で開き、Arduino UNO R4 WiFi に書き込む。
-
-※ 現在は初期実装段階であり、実機を用いた動作確認は今後実施する予定です。
 
 ## ドキュメント
 
