@@ -49,7 +49,7 @@ Arduino のカラーセンサーとブラウザを連携させた、「お手本
 | `codes/server.js` | Node.js サーバー。ゲーム全体の管理と WebSocket 通信 |
 | `codes/package.json` | Node.js の設定・依存パッケージ管理 |
 | `codes/public/` | プレイヤー画面・管理者画面の HTML、CSS、JavaScript |
-| `codes/arduino/` | Arduino UNO R4 WiFi 用プログラムと関連ファイル |
+| `codes/prism_chaser/` | Arduino UNO R4 WiFi 用プログラム（スケッチ）と関連ファイル。Arduino IDE の仕様で、フォルダ名と `.ino` のファイル名を同じにしている |
 | `codes/CODE_GUIDE.md` | 各プログラムの役割や構成をまとめた説明資料 |
 
 各ファイルの詳細については `codes/CODE_GUIDE.md` を参照してください。
@@ -72,7 +72,7 @@ Arduino のカラーセンサーとブラウザを連携させた、「お手本
 
 5. ターミナルに表示された URL から、管理者画面とプレイヤー画面にアクセスする。
 
-Arduino 側は、必要な設定ファイルと学習済みパラメータを配置したうえで、`prism_chaser.ino` を Arduino UNO R4 WiFi に書き込む。
+Arduino 側は、`codes/prism_chaser/` に `secrets.h`（`secrets_example.h` をコピーして作成）と学習済みパラメータ（`model_parameters_csr.h`）を配置したうえで、`prism_chaser.ino` を Arduino IDE で開き、Arduino UNO R4 WiFi に書き込む。
 
 ※ 現在は初期実装段階であり、実機を用いた動作確認は今後実施する予定です。
 

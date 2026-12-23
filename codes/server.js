@@ -22,7 +22,16 @@ const server = http.createServer((req, res) => {
     filePath = path.join(PUBLIC_DIR, "admin.html");
   } else {
     // publicフォルダ外へのアクセスを防ぐ
-    const relativePath = decodeURIComponent(pathname).replace(/^\/+/, "");
+    let relativePath;
+
+    try {
+      relativePath = decodeURIComponent(pathname).replace(/^\/+/, "");
+    } catch {
+      res.writeHead(400);
+      res.end("Bad Request");
+      return;
+    }
+
     filePath = path.resolve(PUBLIC_DIR, relativePath);
 
     if (!filePath.startsWith(PUBLIC_DIR + path.sep)) {
@@ -89,6 +98,40 @@ server.on("upgrade", (req, socket, head) => {
     targetWss.emit("connection", ws, req);
   });
 });
+
+// --------------------------------------------------
+// MacのIPアドレス
+// --------------------------------------------------
+
+// MacのネットワークインターフェースからIPv4アドレスを取得する
+function getIPv4Addresses() {
+  const interfaces = os.networkInterfaces();
+  const addresses = [];
+
+  for (const name of Object.keys(interfaces)) {
+    for (const info of interfaces[name]) {
+      if (info.family === "IPv4" && !info.internal) {
+        addresses.push(info.address);
+      }
+    }
+  }
+
+  return addresses;
+}
+
+// 管理者画面に表示する、プレイヤー用のURL(1つだけ)
+// 社内ネットワーク用のアドレス(192.168.x.x、10.x.x.x など)を優先する
+function getPlayerUrl() {
+  const addresses = getIPv4Addresses();
+
+  const privateAddress = addresses.find((address) =>
+    /^(10\.|192\.168\.|172\.(1[6-9]|2[0-9]|3[01])\.)/.test(address)
+  );
+
+  const address = privateAddress ?? addresses[0];
+
+  return address ? `http://${address}:${PORT}/` : null;
+}
 
 // --------------------------------------------------
 // ゲームの状態
@@ -236,9 +279,14 @@ function createState(type, playerId = null) {
     };
   }
 
-  // 管理者用の結果
-  if (type === "admin" && round.phase === "result") {
-    state.results = createResults();
+  // 管理者用の情報
+  if (type === "admin") {
+    state.playerUrl = getPlayerUrl();
+
+    // 結果は、結果発表のときだけ管理者に送る
+    if (round.phase === "result") {
+      state.results = createResults();
+    }
   }
 
   return state;
@@ -312,8 +360,15 @@ function startPlayer(ws, message) {
 // プレイヤーの再接続
 // --------------------------------------------------
 
-function reconnectPlayer(ws, playerId) {
-  if (playerId === null || playerId === undefined) {
+function reconnectPlayer(ws, rawPlayerId) {
+  // 文字列で届いても同じ番号として扱えるよう、数値に変換する
+  const playerId = Number(rawPlayerId);
+
+  if (
+    rawPlayerId === null ||
+    rawPlayerId === undefined ||
+    !Number.isInteger(playerId)
+  ) {
     ws.playerId = null;
     return;
   }
@@ -427,8 +482,11 @@ function handleArduinoMessage(message) {
         return;
       }
 
+      // phaseは「記録した色」。次にやる手順を、状態として表示する
+      //   black(黒を記録) → white(白の補正値測定中)
+      //   white(白を記録) → measure(測定中)
       if (measuring) {
-        measuring.step = message.phase;
+        measuring.step = message.phase === "black" ? "white" : "measure";
       }
 
       broadcastState();
@@ -437,6 +495,9 @@ function handleArduinoMessage(message) {
 
     // 色の測定
     case "measure": {
+      // 黒と白の校正が終わった「測定中」の状態でなければ捨てる
+      if (!measuring || measuring.step !== "measure") return;
+
       const { r, g, b } = message;
 
       // RGB値の形式を確認
@@ -487,6 +548,10 @@ function handleArduinoMessage(message) {
 playerWss.on("connection", (ws) => {
   ws.playerId = null;
   ws.isAlive = true;
+
+  ws.on("error", (error) => {
+    console.error("プレイヤー接続のエラー:", error.message);
+  });
 
   ws.on("pong", () => {
     ws.isAlive = true;
@@ -543,6 +608,10 @@ playerWss.on("connection", (ws) => {
 adminWss.on("connection", (ws) => {
   ws.isAlive = true;
 
+  ws.on("error", (error) => {
+    console.error("管理者接続のエラー:", error.message);
+  });
+
   ws.on("pong", () => {
     ws.isAlive = true;
   });
@@ -582,6 +651,10 @@ arduinoWss.on("connection", (ws) => {
   arduino = ws;
   ws.isAlive = true;
 
+  ws.on("error", (error) => {
+    console.error("Arduino接続のエラー:", error.message);
+  });
+
   ws.on("pong", () => {
     ws.isAlive = true;
   });
@@ -613,8 +686,12 @@ arduinoWss.on("connection", (ws) => {
     }
   });
 
-  // 測定中にArduinoが再接続した場合は校正からやり直す
+  // 測定中にArduinoが再接続した場合は、校正値が失われているので黒の校正からやり直す
   if (activePlayer !== null && round.phase === "playing") {
+    if (measuring) {
+      measuring.step = "black";
+    }
+
     sendToArduino({ type: "start" });
   }
 
@@ -656,17 +733,7 @@ server.listen(PORT, "0.0.0.0", () => {
   console.log(`Local admin URL : http://localhost:${PORT}/admin`);
   console.log("");
 
-  // MacのネットワークインターフェースからIPv4アドレスを取得
-  const interfaces = os.networkInterfaces();
-  const addresses = [];
-
-  for (const name of Object.keys(interfaces)) {
-    for (const info of interfaces[name]) {
-      if (info.family === "IPv4" && !info.internal) {
-        addresses.push(info.address);
-      }
-    }
-  }
+  const addresses = getIPv4Addresses();
 
   if (addresses.length > 0) {
     console.log("Player URLs:");

@@ -26,7 +26,7 @@ body {
 .container {
   width: min(90%, 700px);
   margin: 0 auto;
-  padding: 40px 0;
+  padding: 40px 0 80px;
 }
 
 /* タイトル */
@@ -90,6 +90,7 @@ p {
 
 #target-code {
   margin: 0;
+  text-align: center;
   font-size: 1.25rem;
   font-weight: 700;
   letter-spacing: 0.08em;
@@ -192,6 +193,17 @@ button:disabled {
   font-weight: 700;
 }
 
+/* 他のプレイヤーが測定中のときの表示 */
+.busy-message {
+  margin: 0 0 18px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  color: #5c55a5;
+  background: #f0efff;
+  font-weight: 700;
+  text-align: center;
+}
+
 /* 測定完了・待機メッセージ */
 #done-area p,
 #invalid-area p,
@@ -221,7 +233,7 @@ button:disabled {
 @media (max-width: 600px) {
   .container {
     width: 92%;
-    padding: 25px 0;
+    padding: 25px 0 80px;
   }
 
   h1 {
