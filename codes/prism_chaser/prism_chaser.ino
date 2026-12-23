@@ -32,6 +32,16 @@ const unsigned long RECONNECT_INTERVAL = 5000;
 // ボタンのチャタリング対策
 const unsigned long DEBOUNCE_INTERVAL = 200;
 
+// シリアルモニタ(9600bps)に動作の記録を出す(実機での確認用)
+// 不要な場合は false にする
+const bool DEBUG_LOG = true;
+
+void logLine(const String& text) {
+  if (DEBUG_LOG) {
+    Serial.println(text);
+  }
+}
+
 
 // ==============================
 // Wi-Fi / WebSocket
@@ -56,7 +66,9 @@ unsigned long lastReconnectAttempt = 0;
 volatile bool measureButtonPressed = false;
 volatile bool calibButtonPressed = false;
 
-unsigned long lastButtonPress = 0;
+// 直前にボタンの信号を受け付けた時刻(チャタリング対策用)
+volatile unsigned long lastMeasureEdge = 0;
+volatile unsigned long lastCalibEdge = 0;
 
 
 // ==============================
@@ -66,7 +78,6 @@ unsigned long lastButtonPress = 0;
 bool measurementActive = false;
 bool blackCalibrated = false;
 bool whiteCalibrated = false;
-bool measurementSent = false;
 
 // 校正段階
 // 0: 黒の校正待ち
@@ -92,16 +103,32 @@ float r_max = 512;
 float g_max = 512;
 float b_max = 512;
 
+// 直近の測定(約0.6秒)が完了していて、RGBOutputが使える状態か
+bool readingValid = false;
+
 
 // ==============================
 // 割り込み処理
 // ==============================
 
+// 押した直後の細かい信号の乱れ(チャタリング)は、0.2秒以内なら無視する
 void measureButtonISR() {
+
+  unsigned long now = millis();
+
+  if (now - lastMeasureEdge < DEBOUNCE_INTERVAL) return;
+
+  lastMeasureEdge = now;
   measureButtonPressed = true;
 }
 
 void calibButtonISR() {
+
+  unsigned long now = millis();
+
+  if (now - lastCalibEdge < DEBOUNCE_INTERVAL) return;
+
+  lastCalibEdge = now;
   calibButtonPressed = true;
 }
 
@@ -143,6 +170,7 @@ void readColorSensor() {
   analogWrite(LED_R_PIN, 0);
   analogWrite(LED_G_PIN, 0);
   analogWrite(LED_B_PIN, 0);
+
 }
 
 
@@ -326,8 +354,14 @@ void sendMeasurementResult() {
 
   message += "}";
 
+  // サーバーは最初に受け取った測定値だけを採用する。
+  // 測定完了の通知(stop)が来るまでは、測定ボタンを押し直してよい。
   if (sendWebSocketMessage(message)) {
-    measurementSent = true;
+    logLine(
+      "Measurement sent: R=" + String((int)RGBOutput[0]) +
+      " G=" + String((int)RGBOutput[1]) +
+      " B=" + String((int)RGBOutput[2])
+    );
   }
 }
 
@@ -350,8 +384,6 @@ void resetCalibration() {
   r_max = 512;
   g_max = 512;
   b_max = 512;
-
-  measurementSent = false;
 }
 
 
@@ -368,6 +400,8 @@ void handleServerMessage(const String& message) {
 
     resetCalibration();
 
+    logLine("Received: start (waiting for black calibration)");
+
     return;
   }
 
@@ -378,6 +412,8 @@ void handleServerMessage(const String& message) {
     measurementActive = false;
 
     resetCalibration();
+
+    logLine("Received: stop (standby)");
 
     return;
   }
@@ -443,10 +479,16 @@ void connectWebSocket() {
 
     websocketConnected = true;
 
-    // 接続直後は校正を初期化
+    // 接続直後は待機にして、校正を初期化する。
+    // 測定中のプレイヤーがいるときは、サーバーがstartを送り直す。
+    measurementActive = false;
     resetCalibration();
 
+    logLine("WebSocket connected.");
+
   } else {
+
+    logLine("WebSocket connection failed (code " + String(result) + ").");
 
     webSocket.stop();
   }
@@ -458,6 +500,22 @@ void connectWebSocket() {
 // ==============================
 
 void maintainConnection() {
+
+  // Wi-Fiの接続状態が変わったときだけ記録する
+  static bool wifiWasConnected = false;
+
+  bool wifiNow = (WiFi.status() == WL_CONNECTED);
+
+  if (wifiNow != wifiWasConnected) {
+
+    wifiWasConnected = wifiNow;
+
+    if (wifiNow) {
+      logLine("Wi-Fi connected. IP: " + WiFi.localIP().toString());
+    } else {
+      logLine("Wi-Fi disconnected.");
+    }
+  }
 
   if (WiFi.status() != WL_CONNECTED) {
 
@@ -505,13 +563,13 @@ void handleCalibrationButton() {
 
   if (
     !measurementActive ||
-    !websocketConnected
+    !websocketConnected ||
+    !readingValid
   ) {
     return;
   }
 
-  // センサー値を読み取る
-  readColorSensor();
+  // 直近に測り終えたセンサー値(rgb)を使う
 
 
   // 黒の校正
@@ -527,6 +585,11 @@ void handleCalibrationButton() {
     calibrationPhase = 1;
 
     sendCalibrationMessage("black");
+
+    logLine(
+      "Calibration: black recorded (" + String((int)rgb[0]) + ", " +
+      String((int)rgb[1]) + ", " + String((int)rgb[2]) + ")"
+    );
   }
 
 
@@ -537,11 +600,6 @@ void handleCalibrationButton() {
     float newG = rgb[1] - g_min;
     float newB = rgb[2] - b_min;
 
-    // 0除算を防止
-    if (newR <= 0 || newG <= 0 || newB <= 0) {
-      return;
-    }
-
     r_max = newR;
     g_max = newG;
     b_max = newB;
@@ -551,6 +609,11 @@ void handleCalibrationButton() {
     calibrationPhase = 2;
 
     sendCalibrationMessage("white");
+
+    logLine(
+      "Calibration: white recorded (range " + String((int)r_max) + ", " +
+      String((int)g_max) + ", " + String((int)b_max) + ")"
+    );
   }
 
 
@@ -567,6 +630,8 @@ void handleCalibrationButton() {
     calibrationPhase = 1;
 
     sendCalibrationMessage("black");
+
+    logLine("Calibration: black re-recorded. White must be recorded again.");
   }
 }
 
@@ -582,17 +647,13 @@ void handleMeasureButton() {
     !websocketConnected ||
     !blackCalibrated ||
     !whiteCalibrated ||
-    measurementSent
+    !readingValid
   ) {
     return;
   }
 
-  // 測定・補正
-  if (readAndProcess()) {
-
-    // サーバーへRGB値を送信
-    sendMeasurementResult();
-  }
+  // 直近に測り終えた補正済みの値(RGBOutput)を、サーバーへ送信
+  sendMeasurementResult();
 }
 
 
@@ -627,17 +688,6 @@ void handleButtonEvents() {
   ) {
     return;
   }
-
-  // 0.2秒以内の連続押下を無視
-  if (
-    millis() - lastButtonPress <
-    DEBOUNCE_INTERVAL
-  ) {
-    return;
-  }
-
-  lastButtonPress = millis();
-
 
   if (calibPressed) {
     handleCalibrationButton();
@@ -697,6 +747,8 @@ void setup() {
   lastReconnectAttempt = millis();
 
   Serial.println("Prism Chaser Arduino started.");
+  Serial.print("WiFi status: ");
+  Serial.println(WiFi.status());
 }
 
 
@@ -717,6 +769,12 @@ void loop() {
   ) {
     receiveWebSocketMessage();
   }
+
+
+  // 色の測定を続ける(約0.6秒ごと)。
+  // ボタンが押されたときは、直近に測り終えた値を使う
+  // (押した前後約0.6秒以内の値になる)
+  readingValid = readAndProcess();
 
 
   // ボタン処理

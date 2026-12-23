@@ -21,12 +21,12 @@
 
     <!-- ゲーム開始前 -->
     <section id="waiting-screen" class="screen">
-      <h2>ゲーム開始を待っています</h2>
-      <p>管理者がお手本の色を決定すると、ゲームが始まります。</p>
+      <h2 id="waiting-title">お手本の色が決まるまでお待ちください</h2>
+      <p id="waiting-text">管理者がお手本の色を決定すると、ゲームが始まります。</p>
     </section>
 
     <!-- ゲーム画面 -->
-    <section id="game-screen" class="screen" hidden>
+    <section id="game-screen" class="screen hidden">
 
       <h2>今回のお手本の色</h2>
 
@@ -41,7 +41,9 @@
       </p>
 
       <!-- プレイヤー情報 -->
-      <div id="player-area">
+      <div id="player-area" class="input-area">
+
+        <p id="busy-message" class="busy-message hidden"></p>
 
         <label for="player-name">あなたの名前</label>
 
@@ -59,22 +61,21 @@
       </div>
 
       <!-- 測定中の表示 -->
-      <div id="measuring-area" hidden>
+      <div id="measuring-area" class="hidden">
         <h3>測定中です</h3>
         <p id="measuring-message">
           センサーの準備をしています。
         </p>
-        <p>Arduinoのボタンを押して測定してください。</p>
       </div>
 
       <!-- 測定完了後の表示 -->
-      <div id="done-area" hidden>
+      <div id="done-area" class="hidden">
         <h3>測定完了！</h3>
         <p>結果発表までお待ちください。</p>
       </div>
 
       <!-- 無効化された場合の表示 -->
-      <div id="invalid-area" hidden>
+      <div id="invalid-area" class="hidden">
         <h3>今回の測定は無効になりました。</h3>
         <p>もう一度参加する場合は、下のボタンを押してください。</p>
 
@@ -85,20 +86,7 @@
 
     </section>
 
-    <!-- 他のプレイヤーが測定中 -->
-    <section id="other-player-screen" class="screen" hidden>
-      <h2>ただいま測定中です</h2>
-      <p id="active-player-message">
-        他のプレイヤーが測定しています。
-      </p>
-      <p>順番が来るまでお待ちください。</p>
-    </section>
 
-    <!-- 結果発表後 -->
-    <section id="result-screen" class="screen" hidden>
-      <h2>今回の結果発表！</h2>
-      <p>次のラウンドが始まるまでお待ちください。</p>
-    </section>
 
     <!-- 接続状況 -->
     <footer class="footer">

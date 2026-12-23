@@ -45,14 +45,21 @@ const elements = {
 // ==============================
 
 function initialize() {
-  // プレイヤー用ページのURLを設定
-  const playerPageUrl = `${location.origin}/`;
-
-  elements.playerUrl.href = playerPageUrl;
-  elements.playerUrl.textContent = playerPageUrl;
-
-  // WebSocket接続
+  // WebSocket接続(プレイヤー用のURLは、サーバーから状態が届いたときに表示する)
   connectWebSocket();
+}
+
+
+// ==============================
+// プレイヤー用URLの表示
+// ==============================
+
+function updatePlayerUrl(playerUrl) {
+  // サーバーからURLが届かないときは、今開いているアドレスで代用する
+  const url = playerUrl ?? `${location.origin}/`;
+
+  elements.playerUrl.href = url;
+  elements.playerUrl.textContent = url;
 }
 
 
@@ -100,6 +107,10 @@ function connectWebSocket() {
     console.log("サーバーとの接続が切れました。");
 
     updateServerStatus(false);
+
+    // サーバーと切れている間は、Arduinoの状態も分からない
+    elements.arduinoStatus.textContent = "不明";
+    elements.arduinoStatus.style.color = "#888";
 
     clearTimeout(reconnectTimer);
 
@@ -157,6 +168,7 @@ function updateGameState(state) {
   const measuring = state.measuring ?? null;
 
   // 各情報を更新
+  updatePlayerUrl(state.playerUrl);
   updateArduinoStatus(arduino.connected);
   updateTargetColor(round.colorCode);
   updateRoundStatus(round.phase);
@@ -251,13 +263,13 @@ function updateMeasuringStatus(measuring) {
   }
 
   elements.measuringPlayer.textContent =
-    `プレイヤー：${measuring.name ?? "名前未設定"}`;
+    `プレイヤー：${measuring.name ? measuring.name : "名前未入力"}`;
 
   // 測定ステップ
   const stepNames = {
-    black: "黒色の基準値を調整中",
-    white: "白色の基準値を調整中",
-    measure: "色を測定中",
+    black: "黒の補正値測定中",
+    white: "白の補正値測定中",
+    measure: "測定中",
     done: "測定完了"
   };
 
@@ -270,7 +282,7 @@ function updateMeasuringStatus(measuring) {
       "プレイヤー接続：接続中";
   } else if (measuring.connected === false) {
     elements.measuringConnection.textContent =
-      "プレイヤー接続：切断中";
+      "プレイヤー接続：接続切れ";
   } else {
     elements.measuringConnection.textContent =
       "プレイヤー接続：不明";
@@ -342,7 +354,7 @@ function updateResults(results, phase) {
     const mseCell = document.createElement("td");
 
     rankCell.textContent = `${result.rank}位`;
-    nameCell.textContent = result.name ?? "";
+    nameCell.textContent = result.name ? result.name : "（未入力）";
     mseCell.textContent =
       Number(result.mse).toFixed(2);
 

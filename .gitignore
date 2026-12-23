@@ -1,2 +1,7 @@
 # macOS
+.DS_Storecodes/prism_chaser/secrets.h
+codes/node_modules/
+
+codes/prism_chaser/secrets.h
+codes/node_modules/
 .DS_Store

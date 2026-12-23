@@ -11,9 +11,21 @@ const wsUrl = `${wsProtocol}//${location.host}/ws/player`;
 let socket = null;
 let reconnectTimer = null;
 
-// プレイヤーIDをブラウザに保存
+// プレイヤーの内部識別番号をブラウザに保存(再接続のときに同じ人として復帰するため)
 const PLAYER_ID_KEY = "prismChaserPlayerId";
-let playerId = localStorage.getItem(PLAYER_ID_KEY);
+
+function loadPlayerId() {
+  const saved = localStorage.getItem(PLAYER_ID_KEY);
+
+  if (saved === null) return null;
+
+  // localStorageは文字列で保存されるため、数値に戻す
+  const id = Number(saved);
+
+  return Number.isInteger(id) ? id : null;
+}
+
+let playerId = loadPlayerId();
 
 // 現在のゲーム状態
 let currentState = null;
@@ -21,9 +33,9 @@ let currentState = null;
 // HTML要素
 const elements = {
   waitingScreen: document.getElementById("waiting-screen"),
+  waitingTitle: document.getElementById("waiting-title"),
+  waitingText: document.getElementById("waiting-text"),
   gameScreen: document.getElementById("game-screen"),
-  otherPlayerScreen: document.getElementById("other-player-screen"),
-  resultScreen: document.getElementById("result-screen"),
 
   targetColor: document.getElementById("target-color"),
   targetCode: document.getElementById("target-code"),
@@ -32,13 +44,13 @@ const elements = {
   startButton: document.getElementById("start-button"),
 
   playerArea: document.getElementById("player-area"),
+  busyMessage: document.getElementById("busy-message"),
   measuringArea: document.getElementById("measuring-area"),
   measuringMessage: document.getElementById("measuring-message"),
   doneArea: document.getElementById("done-area"),
   invalidArea: document.getElementById("invalid-area"),
 
   rejoinButton: document.getElementById("rejoin-button"),
-  activePlayerMessage: document.getElementById("active-player-message"),
 
   connectionStatus: document.getElementById("connection-status")
 };
@@ -48,28 +60,32 @@ const elements = {
 // 画面表示の共通処理
 // ==============================
 
+// HTMLのhidden属性とclass="hidden"のどちらで隠れていても、表示・非表示を切り替えられるようにする
 function showElement(element) {
-  if (element) {
-    element.classList.remove("hidden");
-  }
+  if (!element) return;
+
+  element.hidden = false;
+  element.classList.remove("hidden");
 }
 
 function hideElement(element) {
-  if (element) {
-    element.classList.add("hidden");
-  }
+  if (!element) return;
+
+  element.hidden = true;
+  element.classList.add("hidden");
 }
 
 function showOnlyScreen(screen) {
-  const screens = [
-    elements.waitingScreen,
-    elements.gameScreen,
-    elements.otherPlayerScreen,
-    elements.resultScreen
-  ];
-
-  screens.forEach(hideElement);
+  [elements.waitingScreen, elements.gameScreen].forEach(hideElement);
   showElement(screen);
+}
+
+// 待機画面(お手本の色の決定前、結果発表中に参加していない人向け)
+function showWaiting(title, text) {
+  elements.waitingTitle.textContent = title;
+  elements.waitingText.textContent = text;
+
+  showOnlyScreen(elements.waitingScreen);
 }
 
 function updateConnectionStatus(connected) {
@@ -104,8 +120,8 @@ function connectWebSocket() {
     console.log("サーバーに接続しました。");
     updateConnectionStatus(true);
 
-    // 接続時にプレイヤー情報を送信
-    sendMessage({
+    // 接続時に、保存している内部識別番号を送る(同じプレイヤーとして復帰するため)
+    sendQuietly({
       type: "hello",
       role: "player",
       playerId: playerId
@@ -141,16 +157,45 @@ function connectWebSocket() {
   });
 }
 
+// スマートフォンの画面ロックなどから復帰したときは、5秒待たずにすぐ再接続する
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState !== "visible") return;
+
+  if (!socket || socket.readyState === WebSocket.CLOSED) {
+    clearTimeout(reconnectTimer);
+    connectWebSocket();
+    return;
+  }
+
+  // 接続が残っているように見えても、最新の状態を受け取り直す
+  if (socket.readyState === WebSocket.OPEN) {
+    sendQuietly({
+      type: "hello",
+      role: "player",
+      playerId: playerId
+    });
+  }
+});
+
 
 // ==============================
 // サーバーへのメッセージ送信
 // ==============================
 
+// 操作に対する送信(失敗したときは知らせる)
 function sendMessage(message) {
   if (!socket || socket.readyState !== WebSocket.OPEN) {
     alert("サーバーに接続されていません。接続を確認してください。");
     return false;
   }
+
+  socket.send(JSON.stringify(message));
+  return true;
+}
+
+// 自動の送信(失敗しても知らせない)
+function sendQuietly(message) {
+  if (!socket || socket.readyState !== WebSocket.OPEN) return false;
 
   socket.send(JSON.stringify(message));
   return true;
@@ -168,54 +213,40 @@ function updateGameState(state) {
   const measuring = state.measuring ?? null;
   const you = state.you ?? {};
 
-  // プレイヤーIDを保存
-  if (you.id) {
+  // 内部識別番号を保存
+  if (Number.isInteger(you.id)) {
     playerId = you.id;
-    localStorage.setItem(PLAYER_ID_KEY, playerId);
+    localStorage.setItem(PLAYER_ID_KEY, String(playerId));
   }
 
   // お手本色の表示
   updateTargetColor(round.colorCode);
 
-  // ラウンドの状態に応じて画面を切り替える
-  if (round.phase === "idle") {
-    showOnlyScreen(elements.waitingScreen);
+  // お手本の色の決定前
+  if (round.phase === "idle" || !round.phase) {
+    showWaiting(
+      "お手本の色が決まるまでお待ちください",
+      "管理者がお手本の色を決定すると、ゲームが始まります。"
+    );
     return;
   }
 
+  // 結果発表中(結果は管理者の画面にだけ表示する)
   if (round.phase === "result") {
     if (you.status === "done") {
       showOnlyScreen(elements.gameScreen);
       showPlayerStatus("done");
     } else {
-      showOnlyScreen(elements.waitingScreen);
+      // 測定していない人(未参加・無効)は、参加の受付が締め切られている
+      showWaiting(
+        "次の色が決まるまでお待ちください",
+        "結果は管理者の画面で発表されます。"
+      );
     }
     return;
   }
 
-  if (round.phase !== "playing") {
-    showOnlyScreen(elements.waitingScreen);
-    return;
-  }
-
-  // 他のプレイヤーが測定中の場合
-  if (you.status === "unregistered") {
-    if (measuring && measuring.name) {
-      showOnlyScreen(elements.otherPlayerScreen);
-
-      if (elements.activePlayerMessage) {
-        elements.activePlayerMessage.textContent =
-          `${measuring.name} さんが測定中です。順番をお待ちください。`;
-      }
-    } else {
-      showOnlyScreen(elements.gameScreen);
-      showPlayerStatus("unregistered");
-    }
-
-    return;
-  }
-
-  // 自分の状態に応じた表示
+  // ゲーム中: 自分の状態に応じて表示する
   showOnlyScreen(elements.gameScreen);
   showPlayerStatus(you.status, measuring);
 }
@@ -253,15 +284,6 @@ function showPlayerStatus(status, measuring = null) {
   hideElement(elements.invalidArea);
 
   switch (status) {
-    case "unregistered":
-      showElement(elements.playerArea);
-
-      if (elements.startButton) {
-        elements.startButton.disabled = false;
-      }
-
-      break;
-
     case "measuring":
       showElement(elements.measuringArea);
       updateMeasuringMessage(measuring);
@@ -276,8 +298,37 @@ function showPlayerStatus(status, measuring = null) {
       break;
 
     default:
+      // 参加前
       showElement(elements.playerArea);
+      updateJoinArea(measuring);
       break;
+  }
+}
+
+
+// ==============================
+// 参加前の表示(他の人が測定中のときは測定開始を押せない)
+// ==============================
+
+function updateJoinArea(measuring) {
+  // 測定完了(step: "done")の人が残っているだけなら、測定中ではない
+  const someoneMeasuring =
+    measuring !== null &&
+    measuring.step !== "done";
+
+  // 名前入力欄と測定開始ボタンは、前のラウンドで無効にしたままにならないよう、毎回戻す
+  elements.playerName.disabled = false;
+  elements.startButton.disabled = someoneMeasuring;
+
+  if (someoneMeasuring) {
+    const name = measuring.name ? measuring.name : "名前未入力";
+
+    elements.busyMessage.textContent =
+      `${name} さんが測定中です。順番をお待ちください。`;
+
+    showElement(elements.busyMessage);
+  } else {
+    hideElement(elements.busyMessage);
   }
 }
 
@@ -290,8 +341,7 @@ function updateMeasuringMessage(measuring) {
   if (!elements.measuringMessage) return;
 
   if (!measuring) {
-    elements.measuringMessage.textContent =
-      "カラーセンサーの準備をしています...";
+    elements.measuringMessage.textContent = "測定の準備をしています...";
     return;
   }
 
@@ -301,32 +351,16 @@ function updateMeasuringMessage(measuring) {
     return;
   }
 
-  switch (measuring.step) {
-    case "black":
-      elements.measuringMessage.textContent =
-        "黒色の基準値を調整しています...";
-      break;
+  // 仕様書の状態名に合わせる
+  const stepNames = {
+    black: "黒の補正値測定中",
+    white: "白の補正値測定中",
+    measure: "測定中",
+    done: "測定完了"
+  };
 
-    case "white":
-      elements.measuringMessage.textContent =
-        "白色の基準値を調整しています...";
-      break;
-
-    case "measure":
-      elements.measuringMessage.textContent =
-        "色を読み取っています...";
-      break;
-
-    case "done":
-      elements.measuringMessage.textContent =
-        "測定が完了しました！";
-      break;
-
-    default:
-      elements.measuringMessage.textContent =
-        "カラーセンサーの準備をしています...";
-      break;
-  }
+  elements.measuringMessage.textContent =
+    stepNames[measuring.step] ?? "測定の準備をしています...";
 }
 
 
@@ -341,7 +375,7 @@ if (elements.startButton) {
       return;
     }
 
-    const name = elements.playerName.value;
+    const name = elements.playerName.value.trim();
 
     if (currentState.round?.phase !== "playing") {
       alert("現在は測定を開始できません。");
@@ -353,13 +387,15 @@ if (elements.startButton) {
       return;
     }
 
-    // 名前をサーバーへ送信
+    // 名前をサーバーへ送信(名前は空でもよい)
     const sent = sendMessage({
       type: "start",
       name: name
     });
 
     if (sent) {
+      // 二重に押されないよう、サーバーから状態が届くまで無効にする
+      // (参加前の表示に戻るときは、updateJoinAreaが元に戻す)
       elements.startButton.disabled = true;
       elements.playerName.disabled = true;
     }
@@ -379,14 +415,9 @@ if (elements.rejoinButton) {
 
     if (!confirmed) return;
 
-    // 保存しているプレイヤーIDを削除
+    // 保存している内部識別番号を削除して、新しいプレイヤーとして接続し直す
     localStorage.removeItem(PLAYER_ID_KEY);
     playerId = null;
-
-    // 古い接続を閉じ、新しいプレイヤーとして接続し直す
-    if (socket) {
-      socket.close();
-    }
 
     location.reload();
   });

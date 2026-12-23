@@ -27,7 +27,7 @@
 
       <div class="url-area">
         <a id="player-url" href="/" target="_blank" rel="noopener noreferrer">
-          プレイヤー用ページを開く
+          URLを確認しています...
         </a>
       </div>
     </section>
@@ -68,6 +68,10 @@
         色を決定する
       </button>
 
+      <button id="reveal-button" class="primary-button" style="margin-top: 12px;" disabled>
+        結果発表
+      </button>
+
       <p id="round-status" class="description">
         色がまだ決定されていません。
       </p>
@@ -93,44 +97,32 @@
       </div>
 
       <button id="invalidate-button" class="danger-button" disabled>
-        この測定を無効にする
+        無効にして解除
       </button>
     </section>
 
 
-    <!-- 結果発表 -->
-    <section class="card">
+    <!-- 結果発表(結果発表のときだけ表示) -->
+    <section id="results-area" class="card hidden">
       <h2>結果発表</h2>
 
-      <p class="description">
-        全員の測定が終了したら、結果発表を行ってください。
-      </p>
+      <table id="results-table">
+        <thead>
+          <tr>
+            <th>順位</th>
+            <th>名前</th>
+            <th>MSE</th>
+          </tr>
+        </thead>
 
-      <button id="reveal-button" class="primary-button" disabled>
-        結果発表
+        <tbody id="results-body">
+          <!-- JavaScriptで結果を追加 -->
+        </tbody>
+      </table>
+
+      <button id="next-round-button" class="secondary-button">
+        次の色で勝負！
       </button>
-
-      <div id="results-area" class="hidden">
-        <h3>ランキング</h3>
-
-        <table id="results-table">
-          <thead>
-            <tr>
-              <th>順位</th>
-              <th>名前</th>
-              <th>MSE</th>
-            </tr>
-          </thead>
-
-          <tbody id="results-body">
-            <!-- JavaScriptで結果を追加 -->
-          </tbody>
-        </table>
-
-        <button id="next-round-button" class="secondary-button">
-          次の色で勝負！
-        </button>
-      </div>
     </section>
 
 
